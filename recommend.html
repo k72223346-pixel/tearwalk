@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>우리 아이에게 맞는 제품 찾기 | 티어워크 Tearwalk</title>
+  <meta name="claude:search" content="반려견 눈가 상태를 7가지 질문으로 고르면 맞을 수 있는 눈물자국 케어 제품을 순위별로 보여 주는 추천 화면이에요. 충혈이 있으면 진료 안내가 먼저 나오고, 제품을 누르면 추천 이유가 펼쳐지며, 이전 추천 기록을 날짜별로 다시 볼 수 있어요. 진단 테스트, 제품 추천 퀴즈와 비슷해요.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!--
+    45일차: 서비스 기획서(목표 → 기능·화면 → 흐름)를 화면으로 옮긴 페이지
+    화면 관계(IA): G 로그인 안내 → B 질문 7개 → (충혈 있음) C 진료 안내 → D 추천 결과
+                   D 안에서 제품을 누르면 E 상세가 아래로 펼쳐짐 / D 맨 아래 F 이전 기록
+    ※ 임시: 답 선택지, 추천 규칙(점수), 제품 정보·그림은 화면 확인용. 직접 정해서 바꿀 것
+    ※ 임시: 로그인은 가입 절차를 제외해서 '누르면 로그인된 상태'만 흉내 냄.
+            기록은 서버가 아니라 이 브라우저(localStorage)에만 남음
+  -->
+
+  <header class="site-header">
+    <p class="brand"><a href="index.html#intro">티어워크 <span>Tearwalk</span></a></p>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="메뉴 열기">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="menu" id="site-menu" aria-label="주요 메뉴">
+      <ul>
+        <li><a href="index.html#intro">브랜드 소개</a></li>
+        <li><a href="index.html#check">확인 포인트</a></li>
+        <li><a href="index.html#product">제품</a></li>
+        <li><a href="recommend.html#result" aria-current="page">추천 결과</a></li>
+        <li><a href="index.html#contact">문의</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main class="flow">
+
+    <!-- G. 로그인 안내: B에 들어갈 때 저장을 위해 나옴 -->
+    <section class="screen" id="screen-login" hidden>
+      <div class="flow-box flow-narrow">
+        <p class="slogan">우리 아이에게 맞는 제품 찾기</p>
+        <h1 tabindex="-1">추천 결과 저장을 위해 로그인이 필요해요</h1>
+        <p class="lead">로그인하면 추천 결과가 날짜별로 남아서, 다른 제품과 비교하고 돌아와도 다시 볼 수 있어요.</p>
+        <div class="btn-row">
+          <button class="btn" type="button" data-action="login">로그인하기</button>
+          <button class="btn btn-outline" type="button" data-action="guest">저장 없이 테스트 참여하기</button>
+        </div>
+        <p class="note">저장 없이 참여하면 결과는 지금 한 번만 볼 수 있어요.</p>
+      </div>
+    </section>
+
+    <!-- B. 우리 아이 상태 질문 7개 (충혈은 마지막) -->
+    <section class="screen" id="screen-question" hidden>
+      <div class="flow-box">
+        <p class="slogan">우리 아이 상태 확인</p>
+        <h1 tabindex="-1">요즘 우리 아이 눈가는 어떤가요?</h1>
+        <p class="lead">가장 가까운 답을 골라 주세요. 7가지 질문이에요.</p>
+
+        <form id="question-form" novalidate>
+          <fieldset class="q">
+            <legend><span class="q-num">1</span>눈물이 얼마나 자주 나나요?</legend>
+            <div class="choices">
+              <label><input type="radio" name="tears" value="always"><span>거의 항상</span></label>
+              <label><input type="radio" name="tears" value="daily"><span>하루에 몇 번</span></label>
+              <label><input type="radio" name="tears" value="rare"><span>가끔</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="q">
+            <legend><span class="q-num">2</span>눈가가 얼마나 축축한가요?</legend>
+            <div class="choices">
+              <label><input type="radio" name="wet" value="always"><span>늘 젖어 있어요</span></label>
+              <label><input type="radio" name="wet" value="quick"><span>닦아도 금방 다시 젖어요</span></label>
+              <label><input type="radio" name="wet" value="dry"><span>거의 말라 있어요</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="q">
+            <legend><span class="q-num">3</span>붉은 자국은 얼마나 있나요?</legend>
+            <div class="choices">
+              <label><input type="radio" name="red" value="wide"><span>넓고 진해요</span></label>
+              <label><input type="radio" name="red" value="some"><span>눈 밑에 조금</span></label>
+              <label><input type="radio" name="red" value="none"><span>거의 없어요</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="q">
+            <legend><span class="q-num">4</span>눈곱이 많이 끼나요?</legend>
+            <div class="choices">
+              <label><input type="radio" name="discharge" value="daily"><span>매일 많이 껴요</span></label>
+              <label><input type="radio" name="discharge" value="sometimes"><span>가끔 껴요</span></label>
+              <label><input type="radio" name="discharge" value="rare"><span>거의 없어요</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="q">
+            <legend><span class="q-num">5</span>이런 상태가 얼마나 지속됐나요?</legend>
+            <div class="choices">
+              <label><input type="radio" name="duration" value="under1"><span>1개월 미만</span></label>
+              <label><input type="radio" name="duration" value="1to3"><span>1~3개월</span></label>
+              <label><input type="radio" name="duration" value="over3"><span>3개월 이상</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="q">
+            <legend><span class="q-num">6</span>써 본 제품이 있나요? <small>(여러 개 고를 수 있어요)</small></legend>
+            <div class="choices">
+              <label><input type="checkbox" name="used" value="cleanser"><span>닦는 제품(세정제)</span></label>
+              <label><input type="checkbox" name="used" value="powder"><span>파우더</span></label>
+              <label><input type="checkbox" name="used" value="drops"><span>인공눈물</span></label>
+              <label><input type="checkbox" name="used" value="none"><span>써 본 적 없어요</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="q q-care">
+            <legend><span class="q-num">7</span>눈이 충혈되어 있나요?</legend>
+            <div class="choices">
+              <label><input type="radio" name="redeye" value="yes"><span>네, 충혈돼요</span></label>
+              <label><input type="radio" name="redeye" value="no"><span>아니요</span></label>
+            </div>
+          </fieldset>
+
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+          <button class="btn" type="submit">추천 결과 보기</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- C. 진료 안내: 충혈 있음을 고른 사람만. 병원 찾기는 제외(버튼 없이 직접 찾기) -->
+    <section class="screen" id="screen-care" hidden>
+      <div class="flow-box flow-narrow care-box">
+        <p class="slogan">잠깐, 먼저 확인해 주세요</p>
+        <h1 tabindex="-1">눈이 충혈되어 있다면 진료를 먼저 받아 주세요</h1>
+        <p class="lead">충혈은 눈가 관리 제품만으로 살펴보기 어려운 신호일 수 있어요. 왜 붉어졌는지는 동물병원에서 정확히 확인할 수 있어요.</p>
+        <p>진료를 받았고, 병원에 다니면서 보조로 같이 쓸 제품을 찾고 있다면 이어서 확인할 수 있어요.</p>
+        <button class="btn" type="button" data-action="care-continue">진료는 받았어요, 보조로 같이 쓸래요</button>
+      </div>
+    </section>
+
+    <!-- D. 추천 결과 (+ E 펼침 상세, F 이전 기록, 기록 없음 안내) -->
+    <section class="screen" id="screen-result" hidden>
+      <div class="flow-box">
+
+        <!-- 기록 없음: 메뉴에서 들어왔는데 결과가 하나도 없을 때 -->
+        <div id="result-empty" class="empty" hidden>
+          <h1 tabindex="-1">테스트 기록이 없어요</h1>
+          <p class="lead">우리 아이 상태를 알려 주시면 맞을 수 있는 제품을 보여 드려요.</p>
+          <button class="btn" type="button" data-action="start">지금 우리 아이 상태 확인하러 가기</button>
+        </div>
+
+        <div id="result-main" hidden>
+          <p class="slogan" id="result-date"></p>
+          <h1 tabindex="-1">우리 아이에게 맞을 수 있는 제품이에요</h1>
+          <p class="lead">고른 답을 바탕으로 순서를 정했어요. 제품을 누르면 왜 추천하는지 볼 수 있어요.</p>
+          <ul class="answer-chips" id="answer-chips" aria-label="고른 답"></ul>
+          <p class="note" id="guest-note" hidden>저장 없이 참여해서 이 결과는 남지 않아요.</p>
+
+          <ol class="result-list" id="result-list"></ol>
+
+          <p class="note">눈이 붓거나 충혈된다면 제품보다 동물병원 진료를 먼저 권해 드려요.</p>
+          <button class="btn btn-outline" type="button" data-action="start">다시 확인하기</button>
+        </div>
+
+        <!-- F. 이전 기록: D 맨 아래, 날짜로 구분 -->
+        <div id="history" class="history" hidden>
+          <h2>이전 추천 기록</h2>
+          <ul id="history-list"></ul>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer id="contact" class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-brand">티어워크 <span>Tearwalk</span></p>
+        <p class="footer-slogan">눈물자국, 우리 아이 속도에 맞춰 함께해요</p>
+      </div>
+      <div>
+        <h2>문의</h2>
+        <p>문의 채널은 준비 중이에요.</p>
+        <p>눈이 붓거나 충혈되면 동물병원 진료를 먼저 권해 드려요.</p>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /* ---------- 44일차: 모바일 메뉴 ---------- */
+    const header = document.querySelector('.site-header');
+    const toggle = document.querySelector('.menu-toggle');
+    function setMenu(open) {
+      header.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', open);
+      toggle.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+    }
+    toggle.addEventListener('click', () => setMenu(!header.classList.contains('is-open')));
+    document.querySelectorAll('.menu a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); } });
+
+    /* ---------- 45일차: 임시 데이터 (직접 정해서 바꿀 것) ---------- */
+    // 답 이름표 (고른 답을 보여 줄 때 사용)
+    const LABELS = {
+      tears: { always: '눈물 거의 항상', daily: '눈물 하루 몇 번', rare: '눈물 가끔' },
+      wet: { always: '늘 젖어 있음', quick: '닦아도 금방 젖음', dry: '거의 마름' },
+      red: { wide: '붉은 자국 넓고 진함', some: '붉은 자국 조금', none: '붉은 자국 거의 없음' },
+      discharge: { daily: '눈곱 매일 많이', sometimes: '눈곱 가끔', rare: '눈곱 거의 없음' },
+      duration: { under1: '1개월 미만', '1to3': '1~3개월', over3: '3개월 이상' }
+    };
+
+    // 제품 정보 + 추천 이유. 이유마다 'when'에 맞는 답을 고르면 점수(score)가 더해지고, 색으로 표시됨
+    const PRODUCTS = {
+      powder: {
+        name: '티어워크 눈가 파우더', type: '파우더',
+        img: 'images/product-powder.svg', alt: '짙은 초록 뚜껑의 티어워크 눈가 파우더 용기와 브러시 그림',
+        feature: '젖은 눈가를 보송하게 관리하도록 돕는 데일리 케어',
+        symptomImg: 'images/check-wet.svg', symptomAlt: '물방울이 보송한 털로 바뀌는 모습을 그린 그림',
+        symptomTitle: '눈가가 늘 축축한 아이에게 추천해요',
+        reasons: [
+          { q: 'wet', when: { always: 2, quick: 1 }, text: '눈가가 늘 젖어 있거나, 닦아도 금방 다시 젖어요' },
+          { q: 'tears', when: { always: 1, daily: 1 }, text: '눈물이 자주 나서 털이 마를 틈이 없어요' }
+        ]
+      },
+      cleanser: {
+        name: '티어워크 눈가 클렌저', type: '닦는 제품',
+        img: 'images/product-cleanser.svg', alt: '짙은 초록 펌프가 달린 티어워크 눈가 클렌저 병과 화장솜 그림',
+        feature: '눈곱과 붉은 자국 주변을 부드럽게 닦아 내는 세정제',
+        symptomImg: 'images/check-color.svg', symptomAlt: '하얀 강아지 눈 밑에 붉은 갈색 자국이 남은 모습을 그린 그림',
+        symptomTitle: '눈곱이 자주 끼고 붉은 자국이 신경 쓰이는 아이에게 추천해요',
+        reasons: [
+          { q: 'red', when: { wide: 2, some: 1 }, text: '눈 밑에 붉은 자국이 남아 있어요' },
+          { q: 'discharge', when: { daily: 2, sometimes: 1 }, text: '눈곱이 자주 껴요' },
+          { q: 'wet', when: { dry: 1 }, text: '눈가는 비교적 말라 있어요' }
+        ]
+      },
+      drops: {
+        name: '티어워크 반려견 인공눈물', type: '인공눈물',
+        img: 'images/product-drops.svg', alt: '짙은 초록 뚜껑의 티어워크 반려견 인공눈물 병과 물방울 그림',
+        feature: '눈가를 깨끗하게 헹구는 데 쓰는 반려견용 인공눈물',
+        symptomImg: 'images/symptom-tears.svg', symptomAlt: '하얀 강아지 눈가에 눈물이 흘러내리는 모습을 그린 그림',
+        symptomTitle: '눈물이 자주 나고 눈곱도 함께 끼는 아이에게 추천해요',
+        reasons: [
+          { q: 'tears', when: { always: 2, daily: 1 }, text: '눈물이 자주 나요' },
+          { q: 'discharge', when: { daily: 1 }, text: '눈곱이 매일 많이 껴요' },
+          { q: 'wet', when: { quick: 1 }, text: '닦아도 금방 다시 젖어요' }
+        ]
+      }
+    };
+    const ORDER = ['powder', 'cleanser', 'drops']; // 점수가 같을 때의 순서
+
+    /* ---------- 저장 (임시: 이 브라우저에만) ---------- */
+    function load(key, fallback) {
+      try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+      catch (e) { return fallback; }
+    }
+    function save(key, value) {
+      try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* 저장 안 돼도 화면은 계속 */ }
+    }
+    let loggedIn = load('tw-login', false);
+    let guestResult = null; // 저장 없이 참여한 결과는 이 화면에서만
+
+    /* ---------- 화면 전환 ---------- */
+    const screens = ['login', 'question', 'care', 'result'];
+    function show(name) {
+      screens.forEach(s => { document.getElementById('screen-' + s).hidden = (s !== name); });
+      // 화면이 바뀌면 그 화면의 제목으로 초점을 옮김 (키보드 · 화면 읽기 사용자용)
+      const h = [...document.querySelectorAll('#screen-' + name + ' h1')].find(el => el.offsetParent !== null);
+      window.scrollTo(0, 0);
+      if (h) { h.focus({ preventScroll: true }); }
+    }
+    function start() {
+      document.getElementById('question-form').reset();
+      document.getElementById('form-error').hidden = true;
+      show(loggedIn ? 'question' : 'login');
+    }
+
+    /* ---------- 추천 계산 (임시 규칙) ---------- */
+    function recommend(answers) {
+      return ORDER.map(id => {
+        const p = PRODUCTS[id];
+        let score = 0;
+        p.reasons.forEach(r => { score += (r.when[answers[r.q]] || 0); });
+        const usedBefore = answers.used.includes(id);
+        if (usedBefore) { score -= 1; } // 이미 써 본 종류는 한 칸 뒤로
+        return { id, score, usedBefore };
+      }).sort((a, b) => b.score - a.score || ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+    }
+
+    /* ---------- 결과 그리기 (D + E) ---------- */
+    function formatDate(iso) {
+      const d = new Date(iso);
+      return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate();
+    }
+    function renderResult(record, isGuest) {
+      document.getElementById('result-empty').hidden = true;
+      document.getElementById('result-main').hidden = false;
+      document.getElementById('result-date').textContent = formatDate(record.date) + ' 기록';
+      document.getElementById('guest-note').hidden = !isGuest;
+
+      const a = record.answers;
+      const chips = ['tears', 'wet', 'red', 'discharge', 'duration'].map(q => LABELS[q][a[q]]);
+      if (a.redeye === 'yes') { chips.push('충혈 있음 · 진료 받음'); }
+      document.getElementById('answer-chips').innerHTML = chips.map(c => '<li>' + c + '</li>').join('');
+
+      const list = document.getElementById('result-list');
+      list.innerHTML = '';
+      record.ranking.forEach((r, i) => {
+        const p = PRODUCTS[r.id];
+        const detailId = 'detail-' + r.id;
+        const reasons = p.reasons.map(rs => {
+          const match = (rs.when[a[rs.q]] || 0) > 0;
+          return '<li class="reason' + (match ? ' is-match' : '') + '">' +
+            (match ? '<span class="match-tag">고른 답과 같아요</span>' : '') + rs.text + '</li>';
+        }).join('');
+        const li = document.createElement('li');
+        li.className = 'result-item';
+        li.innerHTML =
+          '<button class="result-card" type="button" aria-expanded="false" aria-controls="' + detailId + '">' +
+            '<span class="rank">' + (i + 1) + '위</span>' +
+            '<img class="result-photo" src="' + p.img + '" alt="' + p.alt + '">' +
+            '<span class="result-text">' +
+              '<span class="result-type">' + p.type + (r.usedBefore ? ' · 이미 써 본 종류예요' : '') + '</span>' +
+              '<strong class="result-name">' + p.name + '</strong>' +
+              '<span class="result-feature">' + p.feature + '</span>' +
+            '</span>' +
+            '<span class="result-more" aria-hidden="true">자세히</span>' +
+          '</button>' +
+          '<div class="result-detail" id="' + detailId + '" hidden>' +
+            '<figure class="video-slot"><div class="video-box" role="img" aria-label="제품 사용 영상 자리">▶</div>' +
+              '<figcaption>제품 사용 짧은 영상 자리 (영상 준비 중)</figcaption></figure>' +
+            '<div class="symptom">' +
+              '<img src="' + p.symptomImg + '" alt="' + p.symptomAlt + '">' +
+              '<div><h3>' + p.symptomTitle + '</h3><ul class="reasons">' + reasons + '</ul></div>' +
+            '</div>' +
+            '<div class="buy">' +
+              '<button class="btn" type="button" disabled>제품 사러가기</button>' +
+              '<span class="buy-note">구매 페이지는 준비 중이에요.</span>' +
+            '</div>' +
+          '</div>';
+        list.appendChild(li);
+      });
+    }
+
+    // E: 제품 칸을 누르면 아래로 펼쳐짐 (같은 화면에서 다른 순위와 바로 비교)
+    document.getElementById('result-list').addEventListener('click', e => {
+      const card = e.target.closest('.result-card');
+      if (!card) { return; }
+      const open = card.getAttribute('aria-expanded') !== 'true';
+      card.setAttribute('aria-expanded', open);
+      card.closest('.result-item').classList.toggle('is-open', open);
+      document.getElementById(card.getAttribute('aria-controls')).hidden = !open;
+    });
+
+    /* ---------- F. 이전 기록 ---------- */
+    function renderHistory(currentDate) {
+      const history = load('tw-history', []);
+      const box = document.getElementById('history');
+      if (!loggedIn || history.length === 0) { box.hidden = true; return; }
+      box.hidden = false;
+      document.getElementById('history-list').innerHTML = history.map((h, i) =>
+        '<li><button type="button" class="history-item' + (h.date === currentDate ? ' is-current' : '') + '" data-index="' + i + '">' +
+          '<span class="history-date">' + formatDate(h.date) + '</span>' +
+          '<span>1위 ' + PRODUCTS[h.ranking[0].id].name + '</span>' +
+          (h.date === currentDate ? '<span class="history-now">지금 보는 기록</span>' : '') +
+        '</button></li>').join('');
+    }
+    document.getElementById('history-list').addEventListener('click', e => {
+      const btn = e.target.closest('.history-item');
+      if (!btn) { return; }
+      const record = load('tw-history', [])[Number(btn.dataset.index)];
+      renderResult(record, false);
+      renderHistory(record.date);
+      show('result');
+    });
+
+    function showLatestResult() {
+      const history = loggedIn ? load('tw-history', []) : [];
+      const record = guestResult || history[0];
+      if (!record) {
+        document.getElementById('result-main').hidden = true;
+        document.getElementById('history').hidden = true;
+        document.getElementById('result-empty').hidden = false;
+      } else {
+        renderResult(record, !!guestResult);
+        renderHistory(record.date);
+      }
+      show('result');
+    }
+
+    /* ---------- B. 질문 제출 ---------- */
+    let pending = null; // 충혈 안내(C)를 거치는 동안 결과를 잠시 들고 있음
+    document.getElementById('question-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const f = e.target;
+      const answers = {};
+      const missing = [];
+      ['tears', 'wet', 'red', 'discharge', 'duration', 'redeye'].forEach((q, i) => {
+        const checked = f.querySelector('input[name="' + q + '"]:checked');
+        if (checked) { answers[q] = checked.value; } else { missing.push(q); }
+      });
+      answers.used = [...f.querySelectorAll('input[name="used"]:checked')].map(c => c.value).filter(v => v !== 'none');
+      if (f.querySelectorAll('input[name="used"]:checked').length === 0) { missing.push('used'); }
+
+      const err = document.getElementById('form-error');
+      if (missing.length) {
+        const nums = { tears: 1, wet: 2, red: 3, discharge: 4, duration: 5, used: 6, redeye: 7 };
+        err.textContent = missing.map(m => nums[m]).sort().join(', ') + '번 질문에 답해 주세요.';
+        err.hidden = false;
+        f.querySelector('input[name="' + missing[0] + '"]').focus();
+        return;
+      }
+      err.hidden = true;
+
+      pending = { date: new Date().toISOString(), answers, ranking: recommend(answers) };
+      if (answers.redeye === 'yes') { show('care'); } else { finish(); }
+    });
+
+    // 답을 고치기 시작하면 빨간 안내 문구는 지움 (다시 제출할 때 다시 확인)
+    document.getElementById('question-form').addEventListener('change', () => {
+      document.getElementById('form-error').hidden = true;
+    });
+
+    // '써 본 적 없어요'와 다른 제품은 같이 고르지 않게
+    document.querySelectorAll('input[name="used"]').forEach(box => box.addEventListener('change', () => {
+      if (!box.checked) { return; }
+      document.querySelectorAll('input[name="used"]').forEach(other => {
+        if ((box.value === 'none') !== (other.value === 'none')) { other.checked = false; }
+      });
+    }));
+
+    function finish() {
+      if (loggedIn) {
+        const history = load('tw-history', []);
+        history.unshift(pending);          // 이전 결과도 함께 남김 (덮어쓰지 않음)
+        save('tw-history', history);
+        guestResult = null;
+      } else {
+        guestResult = pending;             // 저장 없이 참여: 이 화면에서만
+      }
+      pending = null;
+      showLatestResult();
+    }
+
+    /* ---------- 버튼 연결 ---------- */
+    document.addEventListener('click', e => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) { return; }
+      const action = btn.dataset.action;
+      if (action === 'login') { loggedIn = true; save('tw-login', true); show('question'); }
+      if (action === 'guest') { show('question'); }
+      if (action === 'care-continue') { finish(); }
+      if (action === 'start') { start(); }
+    });
+
+    // 메뉴의 '추천 결과'(#result)로 들어오면 D, 아니면 처음부터
+    function route() { if (location.hash === '#result') { showLatestResult(); } else { start(); } }
+    window.addEventListener('hashchange', route);
+    route();
+  </script>
+</body>
+</html>

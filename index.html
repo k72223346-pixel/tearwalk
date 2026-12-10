@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>티어워크 Tearwalk | 눈물자국, 우리 아이 속도에 맞춰 함께해요</title>
+  <meta name="claude:search" content="반려견 눈물자국 케어 브랜드 티어워크의 소개 홈페이지예요. 브랜드 소개, 눈가 확인 포인트 카드, 맞는 제품 찾기 안내, 제품 소개, 문의로 이어지는 한 페이지 사이트예요. 짙은 초록과 흰색의 깔끔한 스타일에 산책하는 하얀 강아지 일러스트가 있어요.">
+  <!-- 43일차: 같은 폴더의 style.css 연결 -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- 상단 안내: 브랜드 이름과 주요 이동 링크 -->
+  <!-- 44일차: 로고 왼쪽, 메뉴 오른쪽 / 모바일은 세 줄 아이콘(햄버거)을 눌러 메뉴 열기 -->
+  <header class="site-header">
+    <p class="brand"><a href="#intro">티어워크 <span>Tearwalk</span></a></p>
+    <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu" aria-label="메뉴 열기">
+      <span></span><span></span><span></span>
+    </button>
+    <nav class="menu" id="site-menu" aria-label="주요 메뉴">
+      <ul>
+        <li><a href="#intro">브랜드 소개</a></li>
+        <li><a href="#check">확인 포인트</a></li>
+        <li><a href="#product">제품</a></li>
+        <!-- 45일차: 추천 결과(D)는 메뉴에서도 따로 찾아볼 수 있게 -->
+        <li><a href="recommend.html#result">추천 결과</a></li>
+        <li><a href="#contact">문의</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- 핵심 내용 -->
+  <main>
+
+    <!-- 첫 화면(히어로): 질문 문장 → 가로로 긴 사진 위에 답 문장 -->
+    <section id="intro">
+      <div class="hero-box">
+        <p class="slogan">눈물자국, 우리 아이 속도에 맞춰 함께해요</p>
+        <h1>여러 제품을 써 봐도 헷갈렸다면?</h1>
+        <div class="hero-banner">
+          <img src="images/hero-walk.svg" alt="초록 언덕 산책길에서 리드줄을 하고 걷는 하얀 강아지 일러스트">
+          <div class="hero-banner-text">
+            <p class="banner-title">티어워크와 같이<br>확인하면서 써 보세요!</p>
+            <a class="btn btn-light" href="#check">우리 아이 확인 포인트 보기</a>
+          </div>
+        </div>
+        <p class="lead">무엇을 보면 되는지, 변화가 없을 땐 무엇을 해 볼지 단계별로 알려 드려요.</p>
+        <p class="note">눈이 붓거나 충혈되면 동물병원 진료를 먼저 권해요.</p>
+      </div>
+    </section>
+
+    <!-- 확인 포인트: 쓰는 동안 볼 것과 다음에 해 볼 것 -->
+    <section id="check">
+      <!-- 44일차: 메인·서브 텍스트 가운데 정렬 -->
+      <div class="section-head">
+        <h2>우리 아이 확인 포인트</h2>
+        <p>쓰는 동안 아래를 하나씩 봐 주세요. 변화가 보이는 속도는 아이마다 달라요.</p>
+      </div>
+
+      <h3 class="sub-head">쓰는 동안 볼 것</h3>
+      <!-- 43일차: 목록 = cards(부모, flex) / 항목 = card(자식) -->
+      <ul class="cards">
+        <li class="card"><img class="card-photo" src="images/check-color.svg" alt=""><strong>색</strong> — 눈가 털의 갈색·붉은 자국이 어떻게 달라지는지</li>
+        <li class="card"><img class="card-photo" src="images/check-wet.svg" alt=""><strong>젖음</strong> — 닦아 준 뒤 털이 금방 다시 젖는지, 덜 젖는지</li>
+        <li class="card"><img class="card-photo" src="images/check-smell.svg" alt=""><strong>냄새</strong> — 가까이 갔을 때 냄새가 신경 쓰이는지</li>
+      </ul>
+
+      <h3 class="sub-head">변화가 없다면 해 볼 것</h3>
+      <!-- 44일차: 번호가 있는 단계 카드 -->
+      <ol class="steps">
+        <li class="step"><span class="step-num">1</span>지금 아이의 가장 큰 고민이 ‘금방 다시 젖는 것’인지 ‘눈곱이 자주 끼는 것’인지 다시 보기</li>
+        <li class="step"><span class="step-num">2</span>고민에 맞는 다른 관리 방법 살펴보기</li>
+        <li class="step step-care"><span class="step-num">3</span>눈이 붓거나 충혈된다면 동물병원 진료 먼저 받기</li>
+      </ol>
+    </section>
+
+    <!-- 45일차 A: 우리 아이에게 맞는 제품 찾기로 들어가는 안내 + 버튼 (→ recommend.html) -->
+    <section id="finder">
+      <div class="finder-box">
+        <div class="finder-text">
+          <p class="slogan">우리 아이에게 맞는 제품 찾기</p>
+          <h2>어떤 제품이 맞을지 같이 확인해 볼까요?</h2>
+          <p>눈물 · 눈가 · 눈곱 상태를 7가지 질문으로 알려 주시면, 맞을 수 있는 제품을 순서대로 보여 드려요.</p>
+        </div>
+        <a class="btn" href="recommend.html">우리 아이 상태 확인하러 가기</a>
+      </div>
+    </section>
+
+    <!-- 제품: 상품 설명 (44일차: 히어로와 같은 상자 스타일) -->
+    <section id="product">
+      <div class="section-head">
+        <h2>제품</h2>
+        <p>필요한 것만 골라 보세요.</p>
+      </div>
+
+      <div class="product-box">
+        <img class="product-photo" src="images/product-powder.svg" alt="짙은 초록 뚜껑의 티어워크 눈가 파우더 용기와 브러시 그림">
+        <div class="product-text">
+          <h3>티어워크 눈가 파우더</h3>
+          <p class="product-lead">눈가를 보송하게 관리하도록 돕는 데일리 케어 제품이에요.</p>
+          <p>
+            눈가가 늘 축축하거나 냄새가 신경 쓰여서 찾으셨다면,
+            쓰는 동안 털이 덜 젖는지, 냄새가 줄었는지 먼저 봐 주세요.
+          </p>
+          <p>눈곱이 자주 끼는 게 더 큰 고민이라면, 닦는 제품을 먼저 살펴보셔도 좋아요.</p>
+          <p class="note">눈이 붓거나 충혈된다면 제품보다 동물병원 진료를 먼저 권해 드려요.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 마무리 정보 -->
+  <footer id="contact" class="site-footer">
+    <div class="footer-inner">
+      <div>
+        <p class="footer-brand">티어워크 <span>Tearwalk</span></p>
+        <p class="footer-slogan">눈물자국, 우리 아이 속도에 맞춰 함께해요</p>
+      </div>
+      <div>
+        <h2>문의</h2>
+        <p>문의 채널은 준비 중이에요.</p>
+        <p>눈이 붓거나 충혈되면 동물병원 진료를 먼저 권해 드려요.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 44일차: 모바일 메뉴 열고 닫기 (버튼 = 트리거, 동작은 JS) -->
+  <script>
+    const header = document.querySelector('.site-header');
+    const toggle = document.querySelector('.menu-toggle');
+    function setMenu(open) {
+      header.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', open);
+      toggle.setAttribute('aria-label', open ? '메뉴 닫기' : '메뉴 열기');
+    }
+    toggle.addEventListener('click', () => setMenu(!header.classList.contains('is-open')));
+    document.querySelectorAll('.menu a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') { setMenu(false); } });
+  </script>
+</body>
+</html>
