@@ -16,6 +16,8 @@
     ※ 임시: 답 선택지, 추천 규칙(점수), 제품 정보·그림은 화면 확인용. 직접 정해서 바꿀 것
     ※ 임시: 로그인은 가입 절차를 제외해서 '누르면 로그인된 상태'만 흉내 냄.
             기록은 서버가 아니라 이 브라우저(localStorage)에만 남음
+    화면별 주소(Figma로 옮기거나 바로 보여 줄 때): #login 로그인 안내 · #question 질문 · #care 진료 안내
+      · #sample 추천 결과(예시) · #sample-open 추천 결과 + 1위 상세 펼침(예시) · #empty 기록 없음 · #result 내 최근 결과
   -->
 
   <header class="site-header">
@@ -249,6 +251,15 @@
     };
     const ORDER = ['powder', 'cleanser', 'drops']; // 점수가 같을 때의 순서
 
+    // 화면별 주소(#sample 등)에서 보여 줄 예시 답 — 실제 기록이 아니라 화면 확인용이라 저장하지 않음
+    const SAMPLE_ANSWERS = { tears: 'always', wet: 'always', red: 'some', discharge: 'sometimes', duration: '1to3', redeye: 'no', used: ['cleanser'] };
+    const SAMPLE_BEFORE = { tears: 'daily', wet: 'quick', red: 'wide', discharge: 'daily', duration: '1to3', redeye: 'no', used: [] };
+    function sampleRecord(daysAgo, answers) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return { date: d.toISOString(), answers, ranking: recommend(answers), sample: true };
+    }
+
     /* ---------- 저장 (임시: 이 브라우저에만) ---------- */
     function load(key, fallback) {
       try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
@@ -295,7 +306,7 @@
     function renderResult(record, isGuest) {
       document.getElementById('result-empty').hidden = true;
       document.getElementById('result-main').hidden = false;
-      document.getElementById('result-date').textContent = formatDate(record.date) + ' 기록';
+      document.getElementById('result-date').textContent = formatDate(record.date) + ' 기록' + (record.sample ? ' (예시)' : '');
       document.getElementById('guest-note').hidden = !isGuest;
 
       const a = record.answers;
@@ -353,10 +364,12 @@
     });
 
     /* ---------- F. 이전 기록 ---------- */
-    function renderHistory(currentDate) {
-      const history = load('tw-history', []);
+    let historySource = null; // 예시 화면일 때만 예시 기록 목록, 평소에는 저장된 기록
+    function renderHistory(currentDate, list) {
+      historySource = list || null;
+      const history = list || load('tw-history', []);
       const box = document.getElementById('history');
-      if (!loggedIn || history.length === 0) { box.hidden = true; return; }
+      if ((!list && !loggedIn) || history.length === 0) { box.hidden = true; return; }
       box.hidden = false;
       document.getElementById('history-list').innerHTML = history.map((h, i) =>
         '<li><button type="button" class="history-item' + (h.date === currentDate ? ' is-current' : '') + '" data-index="' + i + '">' +
@@ -368,9 +381,10 @@
     document.getElementById('history-list').addEventListener('click', e => {
       const btn = e.target.closest('.history-item');
       if (!btn) { return; }
-      const record = load('tw-history', [])[Number(btn.dataset.index)];
+      const list = historySource;
+      const record = (list || load('tw-history', []))[Number(btn.dataset.index)];
       renderResult(record, false);
-      renderHistory(record.date);
+      renderHistory(record.date, list);
       show('result');
     });
 
@@ -430,7 +444,8 @@
     }));
 
     function finish() {
-      if (loggedIn) {
+      if (!pending) { start(); return; }
+      if (loggedIn && !pending.sample) {   // 예시 화면(#care)에서 이어진 결과는 저장하지 않음
         const history = load('tw-history', []);
         history.unshift(pending);          // 이전 결과도 함께 남김 (덮어쓰지 않음)
         save('tw-history', history);
@@ -453,8 +468,28 @@
       if (action === 'start') { start(); }
     });
 
-    // 메뉴의 '추천 결과'(#result)로 들어오면 D, 아니면 처음부터
-    function route() { if (location.hash === '#result') { showLatestResult(); } else { start(); } }
+    // 주소 끝(#...)에 따라 화면을 바로 엶. 메뉴의 '추천 결과'는 #result, 아무것도 없으면 처음부터
+    function route() {
+      const h = location.hash;
+      if (h === '#result') { showLatestResult(); }
+      else if (h === '#login') { show('login'); }
+      else if (h === '#question') { document.getElementById('question-form').reset(); show('question'); }
+      else if (h === '#care') { pending = sampleRecord(0, Object.assign({}, SAMPLE_ANSWERS, { redeye: 'yes' })); show('care'); }
+      else if (h === '#empty') {
+        document.getElementById('result-main').hidden = true;
+        document.getElementById('history').hidden = true;
+        document.getElementById('result-empty').hidden = false;
+        show('result');
+      }
+      else if (h === '#sample' || h === '#sample-open') {
+        const now = sampleRecord(0, SAMPLE_ANSWERS);
+        renderResult(now, false);
+        renderHistory(now.date, [now, sampleRecord(7, SAMPLE_BEFORE)]);
+        show('result');
+        if (h === '#sample-open') { document.querySelector('.result-item:first-child .result-card').click(); }
+      }
+      else { start(); }
+    }
     window.addEventListener('hashchange', route);
     route();
   </script>
