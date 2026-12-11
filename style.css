@@ -6,6 +6,7 @@
             가운데 브랜드 + 오른쪽 메뉴, 히어로 상자)
    45일차: 서비스 기획서 반영 — 홈 진입 섹션(A),
            추천 흐름 페이지(recommend.html: G·B·C·D·E·F)
+   46일차: 구현 명세 반영 — 강아지 이름 칸, 결과 안내 한 줄, 지식 콘텐츠
    ========================================= */
 
 @import url("https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css");
@@ -698,6 +699,38 @@ h1:focus { outline: none; } /* 45일차: 화면이 바뀔 때 제목으로 옮�
 }
 .buy-note { font-size: 14px; color: var(--muted); }
 
+/* 46일차: S03-00 강아지 이름 칸 */
+.name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 28px;
+}
+.name-field label { font-size: 18px; font-weight: 700; }
+.name-field input {
+  width: min(320px, 100%);
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+}
+.name-field input:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+
+/* 46일차: S05-02a 결과 안내 한 줄 · S05-06d 지식 콘텐츠 */
+.result-status { margin: 0 0 12px; font-weight: 600; color: var(--green); }
+.knowledge {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+}
+.knowledge h4 { margin: 0 0 4px; font-size: 14px; color: var(--green); }
+.knowledge p { margin: 0; color: var(--muted); }
+
 /* F 이전 기록 · 기록 없음 */
 .history {
   margin-top: 40px;
@@ -737,6 +770,11 @@ h1:focus { outline: none; } /* 45일차: 화면이 바뀔 때 제목으로 옮�
 .history-date { font-weight: 700; color: var(--green); }
 .history-now { margin-left: auto; font-size: 13px; color: var(--green); }
 .empty { padding: 24px 0; text-align: center; }
+
+/* 46일차: 상세(S05-06)는 760px 이하에서 한 칸으로 쌓기 (601px 근처에서 두 칸이 너무 좁아짐) */
+@media (max-width: 760px) {
+  .result-detail { grid-template-columns: 1fr; }
+}
 
 /* 45일차: 메뉴가 5개로 늘어서, 601~860px 중간 폭에서는 메뉴 간격을 줄여 한 줄 유지 */
 @media (min-width: 601px) and (max-width: 860px) {
