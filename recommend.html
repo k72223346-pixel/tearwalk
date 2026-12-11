@@ -18,6 +18,8 @@
             기록은 서버가 아니라 이 브라우저(localStorage)에만 남음
     화면별 주소(Figma로 옮기거나 바로 보여 줄 때): #login 로그인 안내 · #question 질문 · #care 진료 안내
       · #sample 추천 결과(예시) · #sample-open 추천 결과 + 1위 상세 펼침(예시) · #empty 기록 없음 · #result 내 최근 결과
+    46일차 화면 이름: S01 홈 · S02 로그인 안내(G) · S03 질문(B) · S04 진료 안내(C) · S05 추천 결과(D, 상세 S05-06 · 이전 기록 S05-09)
+    46일차 추가: 강아지 이름(S03-00, 필수 10자), 결과 · 기록에 이름과 시간, 결과 안내 한 줄(S05-02a), 지식 콘텐츠(S05-06d)
   -->
 
   <header class="site-header">
@@ -60,6 +62,12 @@
         <p class="lead">가장 가까운 답을 골라 주세요. 7가지 질문이에요.</p>
 
         <form id="question-form" novalidate>
+          <!-- 46일차: 여러 마리를 키우는 보호자를 위해 강아지 이름 (필수, 최대 10자) -->
+          <div class="name-field">
+            <label for="dog-name">우리 아이 이름</label>
+            <input id="dog-name" name="dogName" type="text" maxlength="10" autocomplete="off" placeholder="예: 콩이">
+          </div>
+
           <fieldset class="q">
             <legend><span class="q-num">1</span>눈물이 얼마나 자주 나나요?</legend>
             <div class="choices">
@@ -153,8 +161,10 @@
 
         <div id="result-main" hidden>
           <p class="slogan" id="result-date"></p>
-          <h1 tabindex="-1">우리 아이에게 맞을 수 있는 제품이에요</h1>
+          <h1 tabindex="-1" id="result-title">우리 아이에게 맞을 수 있는 제품이에요</h1>
           <p class="lead">고른 답을 바탕으로 순서를 정했어요. 제품을 누르면 왜 추천하는지 볼 수 있어요.</p>
+          <!-- 46일차: 결과 수 · 저장 완료를 글자로 알림 (화면 읽기 프로그램도 읽음) -->
+          <p class="result-status" id="result-status" role="status"></p>
           <ul class="answer-chips" id="answer-chips" aria-label="고른 답"></ul>
           <p class="note" id="guest-note" hidden>저장 없이 참여해서 이 결과는 남지 않아요.</p>
 
@@ -219,6 +229,7 @@
         feature: '젖은 눈가를 보송하게 관리하도록 돕는 데일리 케어',
         symptomImg: 'images/check-wet.svg', symptomAlt: '물방울이 보송한 털로 바뀌는 모습을 그린 그림',
         symptomTitle: '눈가가 늘 축축한 아이에게 추천해요',
+        knowledge: '눈물이 털에 오래 남아 있으면 붉게 보일 수 있어요. 쓰는 동안 털이 젖어 있는 시간이 줄었는지 봐 주세요.',
         reasons: [
           { q: 'wet', when: { always: 2, quick: 1 }, text: '눈가가 늘 젖어 있거나, 닦아도 금방 다시 젖어요' },
           { q: 'tears', when: { always: 1, daily: 1 }, text: '눈물이 자주 나서 털이 마를 틈이 없어요' }
@@ -230,6 +241,7 @@
         feature: '눈곱과 붉은 자국 주변을 부드럽게 닦아 내는 세정제',
         symptomImg: 'images/check-color.svg', symptomAlt: '하얀 강아지 눈 밑에 붉은 갈색 자국이 남은 모습을 그린 그림',
         symptomTitle: '눈곱이 자주 끼고 붉은 자국이 신경 쓰이는 아이에게 추천해요',
+        knowledge: '눈곱이나 눈물이 눈가에 말라붙으면 자국이 더 눈에 띌 수 있어요. 쓰는 동안 붉은 자국의 색이 어떻게 달라지는지 봐 주세요.',
         reasons: [
           { q: 'red', when: { wide: 2, some: 1 }, text: '눈 밑에 붉은 자국이 남아 있어요' },
           { q: 'discharge', when: { daily: 2, sometimes: 1 }, text: '눈곱이 자주 껴요' },
@@ -242,6 +254,7 @@
         feature: '눈가를 깨끗하게 헹구는 데 쓰는 반려견용 인공눈물',
         symptomImg: 'images/symptom-tears.svg', symptomAlt: '하얀 강아지 눈가에 눈물이 흘러내리는 모습을 그린 그림',
         symptomTitle: '눈물이 자주 나고 눈곱도 함께 끼는 아이에게 추천해요',
+        knowledge: '눈물이 자주 나면 눈가 털이 마를 틈이 없어요. 쓰는 동안 눈가가 덜 젖는지 봐 주세요.',
         reasons: [
           { q: 'tears', when: { always: 2, daily: 1 }, text: '눈물이 자주 나요' },
           { q: 'discharge', when: { daily: 1 }, text: '눈곱이 매일 많이 껴요' },
@@ -254,10 +267,11 @@
     // 화면별 주소(#sample 등)에서 보여 줄 예시 답 — 실제 기록이 아니라 화면 확인용이라 저장하지 않음
     const SAMPLE_ANSWERS = { tears: 'always', wet: 'always', red: 'some', discharge: 'sometimes', duration: '1to3', redeye: 'no', used: ['cleanser'] };
     const SAMPLE_BEFORE = { tears: 'daily', wet: 'quick', red: 'wide', discharge: 'daily', duration: '1to3', redeye: 'no', used: [] };
-    function sampleRecord(daysAgo, answers) {
+    function sampleRecord(daysAgo, answers, dogName, hhmm) {
       const d = new Date();
       d.setDate(d.getDate() - daysAgo);
-      return { date: d.toISOString(), answers, ranking: recommend(answers), sample: true };
+      if (hhmm) { d.setHours(hhmm[0], hhmm[1], 0, 0); }
+      return { date: d.toISOString(), dogName, answers, ranking: recommend(answers), sample: true };
     }
 
     /* ---------- 저장 (임시: 이 브라우저에만) ---------- */
@@ -280,8 +294,13 @@
       window.scrollTo(0, 0);
       if (h) { h.focus({ preventScroll: true }); }
     }
+    function lastDogName() {
+      const latest = guestResult || (loggedIn ? load('tw-history', [])[0] : null);
+      return (latest && latest.dogName) || '';
+    }
     function start() {
       document.getElementById('question-form').reset();
+      document.getElementById('dog-name').value = lastDogName(); // 다시 할 때 지난번 이름을 미리 채움
       document.getElementById('form-error').hidden = true;
       show(loggedIn ? 'question' : 'login');
     }
@@ -299,14 +318,25 @@
     }
 
     /* ---------- 결과 그리기 (D + E) ---------- */
-    function formatDate(iso) {
+    const pad2 = n => String(n).padStart(2, '0');
+    function formatTime(d) { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+    function formatDateTime(iso) { // 결과 날짜 줄: 2026.12.11 21:14
       const d = new Date(iso);
-      return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate();
+      return d.getFullYear() + '.' + (d.getMonth() + 1) + '.' + d.getDate() + ' ' + formatTime(d);
     }
-    function renderResult(record, isGuest) {
+    function formatShort(iso) { // 이전 기록: 12.11 21:14
+      const d = new Date(iso);
+      return (d.getMonth() + 1) + '.' + d.getDate() + ' ' + formatTime(d);
+    }
+    // 보호자가 적은 이름은 글자로만 보여 줌 (코드로 읽히지 않게)
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function renderResult(record, isGuest, justSaved) {
       document.getElementById('result-empty').hidden = true;
       document.getElementById('result-main').hidden = false;
-      document.getElementById('result-date').textContent = formatDate(record.date) + ' 기록' + (record.sample ? ' (예시)' : '');
+      const name = record.dogName || '';
+      document.getElementById('result-date').textContent = (name ? name + ' · ' : '') + formatDateTime(record.date) + ' 기록' + (record.sample ? ' (예시)' : '');
+      document.getElementById('result-title').textContent = (name || '우리 아이') + '에게 맞을 수 있는 제품이에요';
+      document.getElementById('result-status').textContent = '맞을 수 있는 제품 ' + record.ranking.length + '개를 찾았어요.' + (justSaved ? ' 기록에 저장했어요.' : '');
       document.getElementById('guest-note').hidden = !isGuest;
 
       const a = record.answers;
@@ -342,7 +372,8 @@
               '<figcaption>제품 사용 짧은 영상 자리 (영상 준비 중)</figcaption></figure>' +
             '<div class="symptom">' +
               '<img src="' + p.symptomImg + '" alt="' + p.symptomAlt + '">' +
-              '<div><h3>' + p.symptomTitle + '</h3><ul class="reasons">' + reasons + '</ul></div>' +
+              '<div><h3>' + p.symptomTitle + '</h3><ul class="reasons">' + reasons + '</ul>' +
+                '<div class="knowledge"><h4>알아 두면 좋아요</h4><p>' + p.knowledge + '</p></div></div>' +
             '</div>' +
             '<div class="buy">' +
               '<button class="btn" type="button" disabled>제품 사러가기</button>' +
@@ -373,7 +404,7 @@
       box.hidden = false;
       document.getElementById('history-list').innerHTML = history.map((h, i) =>
         '<li><button type="button" class="history-item' + (h.date === currentDate ? ' is-current' : '') + '" data-index="' + i + '">' +
-          '<span class="history-date">' + formatDate(h.date) + '</span>' +
+          '<span class="history-date">' + (h.dogName ? esc(h.dogName) + ' · ' : '') + formatShort(h.date) + '</span>' +
           '<span>1위 ' + PRODUCTS[h.ranking[0].id].name + '</span>' +
           (h.date === currentDate ? '<span class="history-now">지금 보는 기록</span>' : '') +
         '</button></li>').join('');
@@ -388,7 +419,7 @@
       show('result');
     });
 
-    function showLatestResult() {
+    function showLatestResult(justSaved) {
       const history = loggedIn ? load('tw-history', []) : [];
       const record = guestResult || history[0];
       if (!record) {
@@ -396,7 +427,7 @@
         document.getElementById('history').hidden = true;
         document.getElementById('result-empty').hidden = false;
       } else {
-        renderResult(record, !!guestResult);
+        renderResult(record, !!guestResult, !!justSaved);
         renderHistory(record.date);
       }
       show('result');
@@ -416,24 +447,28 @@
       answers.used = [...f.querySelectorAll('input[name="used"]:checked')].map(c => c.value).filter(v => v !== 'none');
       if (f.querySelectorAll('input[name="used"]:checked').length === 0) { missing.push('used'); }
 
+      const dogName = document.getElementById('dog-name').value.trim();
       const err = document.getElementById('form-error');
-      if (missing.length) {
+      if (!dogName || missing.length) {
         const nums = { tears: 1, wet: 2, red: 3, discharge: 4, duration: 5, used: 6, redeye: 7 };
-        err.textContent = missing.map(m => nums[m]).sort().join(', ') + '번 질문에 답해 주세요.';
+        const qs = missing.map(m => nums[m]).sort().join(', ');
+        err.textContent = !dogName && qs ? '이름을 적고, ' + qs + '번 질문에 답해 주세요.'
+          : !dogName ? '이름을 적어 주세요.' : qs + '번 질문에 답해 주세요.';
         err.hidden = false;
-        f.querySelector('input[name="' + missing[0] + '"]').focus();
+        if (!dogName) { document.getElementById('dog-name').focus(); }
+        else { f.querySelector('input[name="' + missing[0] + '"]').focus(); }
         return;
       }
       err.hidden = true;
 
-      pending = { date: new Date().toISOString(), answers, ranking: recommend(answers) };
+      pending = { date: new Date().toISOString(), dogName, answers, ranking: recommend(answers) };
       if (answers.redeye === 'yes') { show('care'); } else { finish(); }
     });
 
     // 답을 고치기 시작하면 빨간 안내 문구는 지움 (다시 제출할 때 다시 확인)
-    document.getElementById('question-form').addEventListener('change', () => {
+    ['change', 'input'].forEach(type => document.getElementById('question-form').addEventListener(type, () => {
       document.getElementById('form-error').hidden = true;
-    });
+    }));
 
     // '써 본 적 없어요'와 다른 제품은 같이 고르지 않게
     document.querySelectorAll('input[name="used"]').forEach(box => box.addEventListener('change', () => {
@@ -453,8 +488,9 @@
       } else {
         guestResult = pending;             // 저장 없이 참여: 이 화면에서만
       }
+      const saved = loggedIn && !pending.sample;
       pending = null;
-      showLatestResult();
+      showLatestResult(saved);
     }
 
     /* ---------- 버튼 연결 ---------- */
@@ -474,7 +510,7 @@
       if (h === '#result') { showLatestResult(); }
       else if (h === '#login') { show('login'); }
       else if (h === '#question') { document.getElementById('question-form').reset(); show('question'); }
-      else if (h === '#care') { pending = sampleRecord(0, Object.assign({}, SAMPLE_ANSWERS, { redeye: 'yes' })); show('care'); }
+      else if (h === '#care') { pending = sampleRecord(0, Object.assign({}, SAMPLE_ANSWERS, { redeye: 'yes' }), '콩이'); show('care'); }
       else if (h === '#empty') {
         document.getElementById('result-main').hidden = true;
         document.getElementById('history').hidden = true;
@@ -482,9 +518,9 @@
         show('result');
       }
       else if (h === '#sample' || h === '#sample-open') {
-        const now = sampleRecord(0, SAMPLE_ANSWERS);
+        const now = sampleRecord(0, SAMPLE_ANSWERS, '콩이');
         renderResult(now, false);
-        renderHistory(now.date, [now, sampleRecord(7, SAMPLE_BEFORE)]);
+        renderHistory(now.date, [now, sampleRecord(7, SAMPLE_BEFORE, '보리', [20, 30])]);
         show('result');
         if (h === '#sample-open') { document.querySelector('.result-item:first-child .result-card').click(); }
       }
